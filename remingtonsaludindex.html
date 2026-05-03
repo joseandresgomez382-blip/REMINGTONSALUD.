@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REMINGTONSALUD | Gestión Clínica</title>
+    <style>
+        :root {
+            --primary: #0d47a1;
+            --secondary: #00bcd4;
+            --accent: #ed1c24;
+            --bg: #f0f4f8;
+            --white: #ffffff;
+            --text: #2c3e50;
+        }
+
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); }
+
+        /* HEADER */
+        .brand-corner { position: fixed; top: 15px; right: 25px; font-weight: 800; color: var(--primary); z-index: 1000; font-size: 1.4rem; letter-spacing: 1px; }
+
+        /* LOGIN */
+        .login-container { display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, var(--primary), var(--secondary)); }
+        .login-card { width: 380px; background: var(--white); padding: 45px; border-radius: 25px; box-shadow: 0 20px 40px rgba(0,0,0,0.3); text-align: center; }
+
+        /* SIDEBAR */
+        #sidebar { width: 280px; height: 100vh; background: var(--primary); color: white; position: fixed; display: none; flex-direction: column; padding: 25px; box-sizing: border-box; box-shadow: 4px 0 10px rgba(0,0,0,0.1); }
+        .sidebar-header { border-bottom: 2px solid rgba(255,255,255,0.1); padding-bottom: 20px; margin-bottom: 25px; text-align: center; }
+        .sidebar button { background: rgba(255,255,255,0.1); color: white; border: none; padding: 14px 18px; margin: 6px 0; border-radius: 12px; cursor: pointer; text-align: left; transition: all 0.3s ease; font-size: 15px; font-weight: 500; }
+        .sidebar button:hover { background: var(--secondary); transform: translateX(5px); }
+
+        /* MAIN CONTENT */
+        .content { margin-left: 280px; padding: 50px; display: none; }
+        .pantalla { display: none; animation: fadeIn 0.4s ease; }
+        .active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: white; padding: 35px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); max-width: 850px; margin: 0 auto; }
+        h2, h3 { color: var(--primary); margin-bottom: 20px; }
+
+        /* FORMULARIOS */
+        .grid-form { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        input, select, textarea { width: 100%; padding: 14px; margin: 8px 0; border: 1.5px solid #e0e0e0; border-radius: 10px; box-sizing: border-box; font-size: 15px; transition: border-color 0.3s; }
+        input:focus { border-color: var(--secondary); outline: none; }
+
+        .btn-main { background: var(--primary); color: white; border: none; padding: 16px; border-radius: 12px; cursor: pointer; width: 100%; font-weight: 700; font-size: 16px; margin-top: 15px; transition: 0.3s; }
+        .btn-main:hover { background: #0a3d8d; box-shadow: 0 5px 15px rgba(13, 71, 161, 0.3); }
+        .btn-save { background: #2ecc71 !important; }
+        .btn-save:hover { background: #27ae60 !important; }
+        .btn-alt { background: #607d8b; margin-top: 10px; }
+
+        /* RESULTADOS Y TABLAS */
+        .result { padding: 20px; background: #f1f8ff; border-left: 6px solid var(--secondary); border-radius: 0 10px 10px 0; margin: 20px 0; font-weight: 600; font-size: 1.1rem; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; border-radius: 10px; overflow: hidden; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #edf2f7; }
+        th { background: #f8fafc; color: var(--primary); text-transform: uppercase; font-size: 12px; letter-spacing: 1px; }
+
+        /* DISEÑO DE HISTORIA CLÍNICA (ESTILO DOCUMENTO) */
+        .hc-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--primary); padding-bottom: 15px; margin-bottom: 25px; }
+        .hc-section { margin-bottom: 30px; }
+        .hc-section h4 { background: #f1f5f9; padding: 10px; border-radius: 5px; color: var(--primary); margin-bottom: 15px; }
+        .hc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+        .hc-item { font-size: 14px; margin-bottom: 5px; }
+        .hc-item b { color: #555; }
+
+        @media print {
+            #sidebar, .brand-corner, button, .no-print { display: none !important; }
+            .content { margin-left: 0; padding: 0; }
+            .card { box-shadow: none; border: none; width: 100%; max-width: 100%; }
+            body { background: white; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="brand-corner">REMINGTONSALUD</div>
+
+<!-- LOGIN -->
+<div id="login-screen" class="login-container">
+    <div class="login-card">
+        <!-- Logo Uniremington en tamaño reducido (120px) -->
+        <img src="https://www.acofi.edu.co/wp-content/uploads/2021/07/CORPORACION-UNIVERSITARIA-REMINGTON.png" 
+             alt="Logo Uniremington" 
+             style="width: 120px; height: auto; margin-bottom: 15px;">
+
+        <h2 style="margin-bottom: 5px; color: var(--primary); font-size: 1.5rem;">Bienvenido</h2>
+        <p style="color: #666; margin-bottom: 25px; font-size: 0.85rem;">Sistema de Gestión REMINGTONSALUD</p>
+        
+        <div style="text-align: left;">
+            <label style="font-size: 11px; font-weight: bold; color: #555; margin-left: 5px;">Usuario</label>
+            <input type="text" id="user" placeholder="Ingrese su usuario" style="padding: 10px; font-size: 14px;">
+            
+            <label style="font-size: 11px; font-weight: bold; color: #555; margin-left: 5px;">Contraseña</label>
+            <input type="password" id="pass" placeholder="••••••••" style="padding: 10px; font-size: 14px;">
+        </div>
+
+        <button class="btn-main" onclick="validarLogin()" style="margin-top: 15px; padding: 12px;">INGRESAR</button>
+        <p style="font-size: 10px; color: #bbb; margin-top: 20px;">© 2026 Uniremington</p>
+    </div>
+</div>
+<!-- SIDEBAR -->
+<div id="sidebar" class="sidebar">
+    <div class="sidebar-header" style="text-align: center; padding: 15px 0 20px 0;">
+        <!-- Contenedor del logo: pequeño, blanco y centrado -->
+        <div style="background: white; display: inline-block; padding: 8px; border-radius: 10px; margin-bottom: 12px; box-shadow: 0 4px 8px rgba(0,0,0,0.2);">
+            <img src="https://www.acofi.edu.co/wp-content/uploads/2021/07/CORPORACION-UNIVERSITARIA-REMINGTON.png" 
+                 alt="Logo Uniremington" 
+                 style="width: 45px; height: auto; display: block;">
+        </div>
+        
+        <h3 style="margin: 0; font-size: 0.95rem; color: white; letter-spacing: 1px; font-weight: bold;">REMINGTONSALUD</h3>
+    </div>
+    <button onclick="mostrar('inicio')">🏠 Inicio</button>
+    <button onclick="nuevoPaciente()">👤 Nuevo Paciente</button>
+    <button onclick="irAListado()">📋 Pacientes Ingresados</button>
+    <div id="menu-paciente-activo" style="display:none; border-top: 2px solid rgba(255,255,255,0.1); margin-top:15px; padding-top:15px;">
+        <p style="font-size: 11px; opacity: 0.7; margin-bottom: 10px; padding-left: 10px;">PACIENTE EN ATENCIÓN</p>
+        <button onclick="mostrar('testMenu')">🧪 Valoraciones (Pruebas)</button>
+        <button onclick="mostrar('enf')">📝 Nota de Enfermería</button>
+        <button id="btnHistActual" onclick="verPacienteActivo()" style="background: var(--accent);">📄 Ver Historia Actual</button>
+    </div>
+</div>
+
+<div id="main-content" class="content">
+
+    <!-- PANTALLA INICIO -->
+    <div id="inicio" class="pantalla active">
+        <div class="card" style="text-align:center; padding: 60px;">
+            <h2 style="font-size: 2.5rem;">Hola 👋</h2>
+            <p style="font-size: 1.2rem; color: #666;">Selecciona "Nuevo Paciente" para iniciar una valoración clínica completa.</p>
+        </div>
+    </div>
+
+    <!-- REGISTRO SOCIODEMOGRÁFICO -->
+    <div id="registro" class="pantalla">
+        <div class="card">
+            <h3>Registro Socio-Demográfico</h3>
+            <div class="grid-form">
+                <input id="p_nombre" placeholder="Nombre Completo">
+                <input id="p_cedula" placeholder="Cédula de Ciudadanía">
+                <input id="p_edad" type="number" placeholder="Edad">
+                <select id="p_sexo">
+                    <option value="">Seleccione Sexo</option>
+                    <option value="Masculino">Masculino</option>
+                    <option value="Femenino">Femenino</option>
+                    <option value="Otro">Otro</option>
+                </select>
+                <input id="p_ocupacion" placeholder="Ocupación / Oficio">
+                <input id="p_procedencia" placeholder="Lugar de Procedencia">
+            </div>
+            <button class="btn-main btn-save" onclick="guardarPaciente()">GUARDAR Y EMPEZAR VALORACIONES</button>
+        </div>
+    </div>
+
+    <!-- LISTADO CON BUSCADOR -->
+    <div id="lista" class="pantalla">
+        <div class="card">
+            <h3>Base de Datos de Pacientes</h3>
+            <div style="display:flex; gap:10px; margin-bottom:20px;">
+                <input type="text" id="busquedaCedula" placeholder="🔍 Buscar por Cédula..." onkeyup="filtrarPacientes()">
+            </div>
+            <table id="tablaPacientes">
+                <thead>
+                    <tr>
+                        <th>N° Registro</th>
+                        <th>Paciente</th>
+                        <th>Cédula</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MENÚ DE TESTS -->
+    <div id="testMenu" class="pantalla">
+        <div class="card">
+            <h3>Protocolo de Valoración</h3>
+            <div id="info-paciente-test" class="result"></div>
+            <div style="display: grid; grid-template-columns: 1fr; gap: 10px;">
+                <button class="btn-main" onclick="mostrar('imc')">1. Índice de Masa Corporal (IMC)</button>
+                <button class="btn-main" onclick="mostrar('dm')">2. Riesgo Diabetes (FINDRISK)</button>
+                <button class="btn-main" onclick="mostrar('cv')">3. Riesgo Cardiovascular (OMS)</button>
+            </div>
+            <hr style="margin: 30px 0; border: 0; border-top: 1px solid #eee;">
+            <button class="btn-main btn-alt" onclick="mostrarResultadosTotales()">RESUMEN DE PRUEBAS</button>
+        </div>
+    </div>
+
+    <!-- VALORACIÓN IMC -->
+    <div id="imc" class="pantalla">
+        <div class="card">
+            <h3>Cálculo de IMC</h3>
+            <div class="grid-form">
+                <input id="peso" type="number" placeholder="Peso (kg)">
+                <input id="talla" type="number" placeholder="Talla (m) Ej: 1.70">
+            </div>
+            <button class="btn-main" onclick="calcIMC()">Calcular</button>
+            <div id="rIMC" class="result">Esperando datos...</div>
+            <button class="btn-main btn-save" onclick="guardarTestActual('IMC')">GUARDAR Y REGRESAR</button>
+        </div>
+    </div>
+
+    <!-- VALORACIÓN FINDRISK -->
+<div id="dm" class="pantalla">
+    <div class="card">
+        <h3>Test de FINDRISK (Riesgo de Diabetes)</h3>
+        <p style="color: #666; font-size: 0.9rem; margin-bottom: 20px;">Evaluación de riesgo para desarrollar Diabetes Tipo 2 en los próximos 10 años.</p>
+        
+        <div class="form-group" style="margin-bottom: 15px;">
+            <label style="font-size: 13px; font-weight: bold; color: var(--primary);">Perímetro de cintura (cm)</label>
+            <input id="cintura" type="number" placeholder="Ej: 88 o 102">
+        </div>
+
+        <div class="grid-form">
+            <div class="form-group">
+                <label style="font-size: 13px; font-weight: bold; color: var(--primary);">¿Realiza al menos 30 min de actividad física?</label>
+                <select id="act">
+                    <option value="0">Sí</option>
+                    <option value="2">No</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label style="font-size: 13px; font-weight: bold; color: var(--primary);">¿Consume frutas, verduras o hortalizas?</label>
+                <select id="diet">
+                    <option value="0">A diario (Cada día)</option>
+                    <option value="1">No todos los días</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label style="font-size: 13px; font-weight: bold; color: var(--primary);">¿Toma medicación para la hipertensión?</label>
+                <select id="hta">
+                    <option value="0">No</option>
+                    <option value="2">Sí</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label style="font-size: 13px; font-weight: bold; color: var(--primary);">¿Ha tenido glucosa alta alguna vez?</label>
+                <select id="glu">
+                    <option value="0">No</option>
+                    <option value="5">Sí (en exámenes, embarazo, etc.)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 15px;">
+            <label style="font-size: 13px; font-weight: bold; color: var(--primary);">Antecedentes familiares de diabetes</label>
+            <select id="fam">
+                <option value="0">No hay antecedentes conocidos</option>
+                <option value="3">Sí: Abuelos, tíos o primos (2do grado)</option>
+                <option value="5">Sí: Padres, hermanos o hijos (1er grado)</option>
+            </select>
+        </div>
+
+        <button class="btn-main" style="background: var(--secondary);" onclick="calcDM()">EVALUAR PUNTAJE</button>
+        
+        <div id="rDM" class="result">Esperando datos para evaluación...</div>
+        
+        <button class="btn-main btn-save" onclick="guardarTestActual('Diabetes')">GUARDAR Y REGRESAR AL MENÚ</button>
+    </div>
+</div>
+   <!-- VALORACIÓN OMS -->
+<div id="cv" class="pantalla">
+    <div class="card">
+        <h3>Riesgo Cardiovascular OMS</h3>
+        <p style="color: #666; font-size: 0.9rem; margin-bottom: 20px;">Complete los parámetros para determinar el riesgo de evento cardiovascular a 10 años.</p>
+        
+        <div class="grid-form">
+            <div class="form-group">
+                <label style="font-size: 13px; font-weight: bold; color: var(--primary);">¿El paciente fuma actualmente?</label>
+                <select id="fum">
+                    <option value="0">No fuma</option>
+                    <option value="1">Sí, es fumador</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label style="font-size: 13px; font-weight: bold; color: var(--primary);">¿Tiene diagnóstico de Diabetes?</label>
+                <select id="diab">
+                    <option value="0">No tiene diabetes</option>
+                    <option value="1">Sí, es diabético</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label style="font-size: 13px; font-weight: bold; color: var(--primary);">Presión Arterial Sistólica (PAS)</label>
+                <input id="pas" type="number" placeholder="Ej: 120 mmHg">
+            </div>
+
+            <div class="form-group">
+                <label style="font-size: 13px; font-weight: bold; color: var(--primary);">Colesterol Total (mg/dl)</label>
+                <input id="col" type="number" placeholder="Ej: 180">
+            </div>
+        </div>
+
+        <button class="btn-main" style="background: var(--secondary);" onclick="calcCV()">CALCULAR RIESGO</button>
+        
+        <div id="rCV" class="result">Esperando datos para evaluación...</div>
+        
+        <button class="btn-main btn-save" onclick="guardarTestActual('Cardiovascular')">GUARDAR Y REGRESAR AL MENÚ</button>
+    </div>
+</div>
+    <!-- RESUMEN ANTES DE ENFERMERÍA -->
+    <div id="resultados" class="pantalla">
+        <div class="card">
+            <h3>Resumen de Resultados</h3>
+            <div id="resumen-final" class="result" style="background:#fff;"></div>
+            <button class="btn-main" onclick="mostrar('enf')">CONTINUAR A NOTA DE ENFERMERÍA</button>
+        </div>
+    </div>
+
+    <!-- NOTA DE ENFERMERÍA -->
+    <div id="enf" class="pantalla">
+        <div class="card">
+            <h3>Valoración de Enfermería</h3>
+            <label>Observaciones Generales:</label>
+            <textarea id="enf_obs" rows="4" placeholder="Escriba aquí los hallazgos relevantes..."></textarea>
+            <label>Recomendaciones y Plan de Cuidado:</label>
+            <textarea id="enf_rec" rows="4" placeholder="Dieta, ejercicio, derivación médica..."></textarea>
+            <input id="enf_prof" placeholder="Nombre completo del Profesional">
+            <button class="btn-main btn-save" onclick="cerrarHistoria()">FINALIZAR Y CERRAR HISTORIA CLÍNICA</button>
+        </div>
+    </div>
+
+    <!-- HISTORIA CLÍNICA FINAL (PRO) -->
+    <div id="historia" class="pantalla">
+        <div class="card" id="print-area">
+            <div class="hc-header">
+                <div>
+                    <h2 style="margin:0; color:var(--primary);">HISTORIA CLÍNICA</h2>
+                    <p style="margin:0; color:#666; font-size:12px;">REMINGTONSALUD - GESTIÓN INTEGRAL</p>
+                </div>
+                <div style="text-align:right;">
+                    <span id="h_reg" style="background:var(--primary); color:white; padding:5px 15px; border-radius:20px; font-weight:bold;">REG-0000</span>
+                </div>
+            </div>
+
+            <div class="hc-section">
+                <h4>1. DATOS SOCIO-DEMOGRÁFICOS</h4>
+                <div class="hc-grid">
+                    <div class="hc-item"><b>Nombre:</b> <span id="h_nombre"></span></div>
+                    <div class="hc-item"><b>Cédula:</b> <span id="h_cedula"></span></div>
+                    <div class="hc-item"><b>Edad:</b> <span id="h_edad"></span></div>
+                    <div class="hc-item"><b>Sexo:</b> <span id="h_sexo"></span></div>
+                    <div class="hc-item"><b>Ocupación:</b> <span id="h_ocupacion"></span></div>
+                    <div class="hc-item"><b>Procedencia:</b> <span id="h_procedencia"></span></div>
+                </div>
+            </div>
+
+            <div class="hc-section">
+                <h4>2. RESULTADOS DE VALORACIÓN CLÍNICA</h4>
+                <div class="hc-grid">
+                    <div class="hc-item"><b>IMC:</b> <span id="h_imc"></span></div>
+                    <div class="hc-item"><b>Diabetes (FINDRISK):</b> <span id="h_dm"></span></div>
+                    <div class="hc-item"><b>Riesgo Cardiovascular:</b> <span id="h_cv"></span></div>
+                </div>
+            </div>
+
+            <div class="hc-section">
+                <h4>3. EVOLUCIÓN Y NOTAS DE ENFERMERÍA</h4>
+                <div style="background:#f9f9f9; padding:15px; border-radius:10px;">
+                    <p><b>Observaciones:</b> <span id="h_obs"></span></p>
+                    <p><b>Recomendaciones:</b> <span id="h_rec"></span></p>
+                </div>
+                <div style="margin-top:40px; border-top:1px solid #000; display:inline-block; min-width:250px;">
+                    <p style="margin:0;"><b>Firma Profesional:</b></p>
+                    <p id="h_prof" style="margin:0;"></p>
+                </div>
+            </div>
+        </div>
+        <div style="text-align:center; margin-top:20px;" class="no-print">
+            <button class="btn-main" style="width:200px;" onclick="window.print()">🖨️ IMPRIMIR HISTORIA</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let db = []; 
+    let pActivo = null;
+
+    function validarLogin() {
+        if(document.getElementById('user').value === "admin" && document.getElementById('pass').value === "1234") {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('sidebar').style.display = 'flex';
+            document.getElementById('main-content').style.display = 'block';
+        } else { alert("Usuario o Contraseña incorrectos."); }
+    }
+
+    function mostrar(id) {
+        document.querySelectorAll('.pantalla').forEach(p => p.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        window.scrollTo(0,0);
+    }
+
+    function nuevoPaciente() {
+        pActivo = null;
+        document.getElementById('menu-paciente-activo').style.display = 'none';
+        document.querySelectorAll('input, select, textarea').forEach(i => i.value = "");
+        document.querySelectorAll('.result').forEach(r => r.innerHTML = "Esperando datos...");
+        mostrar('registro');
+    }
+
+    function guardarPaciente() {
+        const nom = document.getElementById('p_nombre').value;
+        const ced = document.getElementById('p_cedula').value;
+        if(!nom || !ced) return alert("Por favor complete Nombre y Cédula.");
+
+        pActivo = {
+            registro: "REM-" + (1000 + db.length + 1),
+            nombre: nom,
+            cedula: ced,
+            edad: document.getElementById('p_edad').value,
+            sexo: document.getElementById('p_sexo').value,
+            ocupacion: document.getElementById('p_ocupacion').value,
+            procedencia: document.getElementById('p_procedencia').value,
+            imc: "Pendiente", dm: "Pendiente", cv: "Pendiente",
+            enfermeria: null
+        };
+        
+        document.getElementById('info-paciente-test').innerText = `Gestión: ${pActivo.nombre} | Registro: ${pActivo.registro}`;
+        document.getElementById('menu-paciente-activo').style.display = 'block';
+        mostrar('testMenu');
+    }
+
+    function calcIMC() {
+        const p = parseFloat(document.getElementById('peso').value);
+        const t = parseFloat(document.getElementById('talla').value);
+        if(!p || !t) return alert("Ingrese Peso y Talla válidos.");
+        const res = (p / (t * t)).toFixed(2);
+        let cat = res < 18.5 ? "Bajo Peso" : res < 25 ? "Normal" : "Sobrepeso/Obesidad";
+        pActivo.imc = `${res} (${cat})`;
+        document.getElementById('rIMC').innerHTML = `Resultado: ${pActivo.imc}`;
+    }
+
+    function calcDM() {
+        let pts = parseInt(document.getElementById('act').value) + 
+                  parseInt(document.getElementById('diet').value) +
+                  parseInt(document.getElementById('hta').value) +
+                  parseInt(document.getElementById('glu').value) +
+                  parseInt(document.getElementById('fam').value);
+        pActivo.dm = `${pts} Puntos - ${pts > 10 ? 'Riesgo Alto' : 'Riesgo Bajo'}`;
+        document.getElementById('rDM').innerHTML = `Puntaje Findrisk: ${pActivo.dm}`;
+    }
+
+    function calcCV() {
+        let r = 0;
+        if(document.getElementById('fum').value == "1") r++;
+        if(document.getElementById('pas').value > 140) r++;
+        if(document.getElementById('col').value > 200) r++;
+        if(document.getElementById('diab').value == "1") r++;
+        const escalas = ["Bajo (<5%)", "Moderado (5-10%)", "Alto (10-20%)", "Crítico (>30%)"];
+        pActivo.cv = escalas[r] || escalas[3];
+        document.getElementById('rCV').innerHTML = `Clasificación OMS: ${pActivo.cv}`;
+    }
+
+    function guardarTestActual(test) {
+        alert(`${test} guardado con éxito.`);
+        mostrar('testMenu');
+    }
+
+    function mostrarResultadosTotales() {
+        document.getElementById('resumen-final').innerHTML = `
+            <p><b>IMC:</b> ${pActivo.imc}</p>
+            <p><b>FINDRISK:</b> ${pActivo.dm}</p>
+            <p><b>RIESGO CARDIOVASCULAR:</b> ${pActivo.cv}</p>
+        `;
+        mostrar('resultados');
+    }
+
+    function cerrarHistoria() {
+        const prof = document.getElementById('enf_prof').value;
+        if(!prof) return alert("Debe ingresar el nombre del profesional.");
+
+        pActivo.enfermeria = {
+            obs: document.getElementById('enf_obs').value,
+            rec: document.getElementById('enf_rec').value,
+            prof: prof
+        };
+
+        // Guardar/Actualizar en DB
+        let idx = db.findIndex(x => x.cedula === pActivo.cedula);
+        if(idx === -1) db.push(JSON.parse(JSON.stringify(pActivo)));
+        else db[idx] = JSON.parse(JSON.stringify(pActivo));
+
+        alert("Historia Clínica finalizada y guardada.");
+        verPacienteActivo();
+    }
+
+    function verPacienteActivo() {
+        if(!pActivo) return;
+        armarHistoria(pActivo);
+        mostrar('historia');
+    }
+
+    function armarHistoria(p) {
+        document.getElementById('h_reg').innerText = p.registro;
+        document.getElementById('h_nombre').innerText = p.nombre;
+        document.getElementById('h_cedula').innerText = p.cedula;
+        document.getElementById('h_edad').innerText = p.edad + " años";
+        document.getElementById('h_sexo').innerText = p.sexo;
+        document.getElementById('h_ocupacion').innerText = p.ocupacion;
+        document.getElementById('h_procedencia').innerText = p.procedencia;
+        document.getElementById('h_imc').innerText = p.imc;
+        document.getElementById('h_dm').innerText = p.dm;
+        document.getElementById('h_cv').innerText = p.cv;
+        document.getElementById('h_obs').innerText = p.enfermeria?.obs || "N/A";
+        document.getElementById('h_rec').innerText = p.enfermeria?.rec || "N/A";
+        document.getElementById('h_prof').innerText = p.enfermeria?.prof || "Pendiente";
+    }
+
+    function irAListado() {
+        actualizarTabla();
+        mostrar('lista');
+    }
+
+    function actualizarTabla() {
+        const tbody = document.querySelector('#tablaPacientes tbody');
+        tbody.innerHTML = "";
+        db.forEach(p => {
+            tbody.innerHTML += `<tr>
+                <td><b>${p.registro}</b></td>
+                <td>${p.nombre}</td>
+                <td>${p.cedula}</td>
+                <td><button class="btn-main" style="padding:5px 10px; margin:0; font-size:12px;" onclick="verCualquierPaciente('${p.cedula}')">VER HC</button></td>
+            </tr>`;
+        });
+    }
+
+    function filtrarPacientes() {
+        const query = document.getElementById('busquedaCedula').value;
+        const filas = document.querySelectorAll('#tablaPacientes tbody tr');
+        filas.forEach(f => {
+            const cedula = f.cells[2].innerText;
+            f.style.display = cedula.includes(query) ? "" : "none";
+        });
+    }
+
+    function verCualquierPaciente(ced) {
+        let p = db.find(x => x.cedula === ced);
+        pActivo = JSON.parse(JSON.stringify(p)); // Lo volvemos activo para poder editar o imprimir
+        document.getElementById('menu-paciente-activo').style.display = 'block';
+        armarHistoria(p);
+        mostrar('historia');
+    }
+</script> 
+</body>
+</html>
